@@ -80,7 +80,7 @@ def open_calculator():
         subprocess.Popen(["calc.exe"])
         return
 
-    candidates = ("gnome-calculator", "kcalc", " 계산기")
+    candidates = ("gnome-calculator", "kcalc")
     calculator = next((shutil.which(name) for name in candidates if shutil.which(name)), None)
     if calculator is None:
         print("No supported calculator app was found.")
