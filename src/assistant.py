@@ -1,5 +1,9 @@
 from commands import *
 from commands import take_screenshot
+from sqlite3 import Error as DatabaseError
+
+from file_history import handle_file_command
+from voice import file_command_from_speech, listen
 
 
 class Assistant:
@@ -8,13 +12,27 @@ class Assistant:
 
         print(""" 
 ╔══════════════════════════════════════╗
-║          KAIVIX v1.0                 ║
+║          KAIVIX v1.1                 ║
 ╚══════════════════════════════════════╝
               """)
 
         while True:
             
             command = input("\nYou: ").lower().strip()
+
+            try:
+                if command == "voice":
+                    spoken = listen()
+                    if spoken:
+                        print(f"Heard: {spoken}")
+                        if not handle_file_command(file_command_from_speech(spoken)):
+                            print("Try 'where is report' or 'show me what I saved today'.")
+                    continue
+                if handle_file_command(command):
+                    continue
+            except (DatabaseError, OSError) as error:
+                print(f"Could not read file history: {error}")
+                continue
 
             if command == "hello":
                 say_hello()
@@ -68,7 +86,7 @@ class Assistant:
 
                 print("""
 ╔══════════════════════════════════════╗
-║           KAIVIX v1.0                ║
+║           KAIVIX v1.1                ║
 ╚══════════════════════════════════════╝
 
 BASIC
@@ -104,6 +122,15 @@ day            Show current day
 screenshot     Save a screenshot
 shutdown       Shutdown PC
 restart        Restart PC
+
+ FILE HISTORY
+──────────────────────────────────────
+voice          Speak one file command (Windows)
+recent files   Show recent file activity
+files today    Show up to 20 recent file observations today
+locate <name>  Find the current or last known path
+history <name> Show a file timeline
+folder <name>  Open the file's folder (Windows)
 
  FUN
 ──────────────────────────────────────
