@@ -15,9 +15,35 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Speech
 $recognizer = [System.Speech.Recognition.SpeechRecognitionEngine]::new()
 try {
-    $recognizer.LoadGrammar([System.Speech.Recognition.DictationGrammar]::new())
+    try {
+        $culture = $recognizer.RecognizerInfo.Culture
+
+        $lookup = [System.Speech.Recognition.GrammarBuilder]::new()
+        $lookup.Culture = $culture
+        $lookup.Append([System.Speech.Recognition.Choices]::new([string[]]@(
+            'where is', 'where did I save', 'find', 'locate',
+            'show history for', 'history', 'open folder for', 'folder'
+        )))
+        $lookup.AppendDictation()
+        $recognizer.LoadGrammar([System.Speech.Recognition.Grammar]::new($lookup))
+
+        $activity = [System.Speech.Recognition.GrammarBuilder]::new()
+        $activity.Culture = $culture
+        $activity.Append([System.Speech.Recognition.Choices]::new([string[]]@(
+            'recent files', 'files today',
+            'show me what I saved today', 'what did I save today'
+        )))
+        $recognizer.LoadGrammar([System.Speech.Recognition.Grammar]::new($activity))
+    }
+    catch {
+        $recognizer.UnloadAllGrammars()
+        $recognizer.LoadGrammar([System.Speech.Recognition.DictationGrammar]::new())
+    }
+    $recognizer.EndSilenceTimeout = [TimeSpan]::FromMilliseconds(800)
+    $recognizer.EndSilenceTimeoutAmbiguous = [TimeSpan]::FromMilliseconds(1200)
     $recognizer.SetInputToDefaultAudioDevice()
-    $result = $recognizer.Recognize([TimeSpan]::FromSeconds(6))
+    [Console]::Error.WriteLine('Listening now. Say a Kaivix command.')
+    $result = $recognizer.Recognize([TimeSpan]::FromSeconds(10))
     if ($null -ne $result) {
         [Console]::WriteLine($result.Text)
     }
@@ -26,17 +52,20 @@ finally {
     $recognizer.Dispose()
 }
 """
-    print("Get ready to speak. Windows will start listening in a moment.", flush=True)
+    print("Starting the microphone...", flush=True)
     try:
         result = subprocess.run(
             ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
-            capture_output=True,
+            stdout=subprocess.PIPE,
             encoding="utf-8",
             errors="replace",
-            timeout=20,
+            timeout=30,
             check=True,
         )
-    except (OSError, subprocess.SubprocessError):
+    except subprocess.TimeoutExpired:
+        print("Voice input timed out. Type voice to try again.")
+        return ""
+    except (OSError, subprocess.CalledProcessError):
         print("Voice input failed. Check your microphone and installed Windows speech recognizer.")
         return ""
 
@@ -54,6 +83,7 @@ def file_command_from_speech(text):
     for prefix, action in (
         ("open folder for ", "folder"),
         ("where is ", "locate"),
+        ("where did i save ", "locate"),
         ("find ", "locate"),
         ("show history for ", "history"),
     ):

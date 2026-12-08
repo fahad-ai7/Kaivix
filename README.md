@@ -42,7 +42,7 @@ Kaivix uses only Python's standard library. App-launching commands depend on you
    ```
 
 2. In a second terminal, run `python src/main.py`. Try `recent files`, `files today`, `locate report`, `history report`, or `folder report` to open the containing folder on Windows. You can search by a previous filename after a tracked rename.
-3. On Windows, type `voice` in Kaivix and say “Where is report?”, “Show history for report,” “Open folder for report,” or “Show me what I saved today.” Voice requires a microphone, Windows PowerShell, and an installed Windows speech recognizer that supports dictation.
+3. On Windows, type `voice` in Kaivix, wait for “Listening now,” and say “Where is report?”, “Show history for report,” “Open folder for report,” or “Show me what I saved today.” Voice requires a microphone, Windows PowerShell, and an installed Windows speech recognizer that supports dictation.
 
 To try the demo, choose a folder with a subfolder. Start the watcher, create a file named `report.txt`, rename it, and move it into the subfolder. Give the watcher a few seconds between actions. Ask for the history of `report` to see both paths and the time Kaivix detected each change.
 
