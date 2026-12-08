@@ -2,7 +2,7 @@ from commands import *
 from commands import take_screenshot
 from sqlite3 import Error as DatabaseError
 
-from file_history import handle_file_command
+from file_history import handle_file_command, recent_spoken_names
 from voice import file_command_from_speech, listen
 
 
@@ -21,8 +21,9 @@ class Assistant:
             command = input("\nYou: ").lower().strip()
 
             try:
-                if command == "voice":
-                    spoken = listen()
+                if command in {"voice", "voice free"}:
+                    names = recent_spoken_names() if command == "voice" else ()
+                    spoken = listen(names)
                     if spoken:
                         print(f"Heard: {spoken}")
                         if not handle_file_command(file_command_from_speech(spoken)):
@@ -125,7 +126,8 @@ restart        Restart PC
 
  FILE HISTORY
 ──────────────────────────────────────
-voice          Speak one file command (Windows)
+voice          Speak a command using names from file history (Windows)
+voice free     Speak a command with an unrestricted filename (Windows)
 recent files   Show recent file activity
 files today    Show up to 20 recent file observations today
 locate <name>  Find the current or last known path

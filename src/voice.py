@@ -1,10 +1,11 @@
 """Capture one spoken command with the Windows speech recognizer."""
 
+import json
 import os
 import subprocess
 
 
-def listen():
+def listen(filenames=()):
     if os.name != "nt":
         print("Voice input requires Windows. You can still type a file command.")
         return ""
@@ -12,6 +13,8 @@ def listen():
     script = """
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+[Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
+[string[]]$filenames = ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())
 Add-Type -AssemblyName System.Speech
 $recognizer = [System.Speech.Recognition.SpeechRecognitionEngine]::new()
 try {
@@ -24,7 +27,16 @@ try {
             'where is', 'where did I save', 'find', 'locate',
             'show history for', 'history', 'open folder for', 'folder'
         )))
-        $lookup.AppendDictation()
+        $article = [System.Speech.Recognition.GrammarBuilder]::new()
+        $article.Culture = $culture
+        $article.Append([System.Speech.Recognition.Choices]::new([string[]]@('my', 'the')))
+        $lookup.Append($article, 0, 1)
+        if ($filenames.Count -gt 0) {
+            $lookup.Append([System.Speech.Recognition.Choices]::new($filenames))
+        }
+        else {
+            $lookup.AppendDictation()
+        }
         $recognizer.LoadGrammar([System.Speech.Recognition.Grammar]::new($lookup))
 
         $activity = [System.Speech.Recognition.GrammarBuilder]::new()
@@ -56,6 +68,7 @@ finally {
     try:
         result = subprocess.run(
             ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+            input=json.dumps(list(filenames)),
             stdout=subprocess.PIPE,
             encoding="utf-8",
             errors="replace",
@@ -85,11 +98,15 @@ def file_command_from_speech(text):
         ("where is ", "locate"),
         ("where did i save ", "locate"),
         ("find ", "locate"),
+        ("locate ", "locate"),
         ("show history for ", "history"),
+        ("history ", "history"),
+        ("folder ", "folder"),
     ):
         if text.startswith(prefix):
             filename = text[len(prefix):]
-            if filename.startswith("my "):
-                filename = filename[3:]
+            article, _, remaining = filename.partition(" ")
+            if article in {"my", "the"} and remaining:
+                filename = remaining
             return f"{action} {filename}"
     return text

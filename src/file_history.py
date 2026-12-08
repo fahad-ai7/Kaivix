@@ -160,6 +160,21 @@ def normalized_name(text):
     )
 
 
+def recent_spoken_names():
+    names = {}
+    with database() as connection:
+        for event in connection.execute(
+            "SELECT path FROM events GROUP BY path ORDER BY MAX(id) DESC LIMIT 300"
+        ):
+            filename = Path(event["path"])
+            for name in (normalized_name(filename.stem), normalized_name(filename.name)):
+                if name and len(name) <= 100 and any(letter.isalpha() for letter in name):
+                    names[name] = None
+            if len(names) >= 150:
+                break
+    return list(names)[:150]
+
+
 def find_history(connection, phrase):
     query = normalized_name(phrase)
     if not query:
